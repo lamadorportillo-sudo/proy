@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Base de Datos Municipal - Control de Estimaciones, Plazos y Retenciones LCE</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            background: #cbd5e1;
+            background: linear-gradient(rgba(226, 232, 240, 0.92), rgba(203, 213, 225, 0.92)), 
+                        url('https://images.unsplash.com/photo-1541888946425-d81bb19240f5?q=80&w=2070') no-repeat center center fixed;
+            background-size: cover;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        @media print {
+            body { background: white !important; color: #000 !important; padding: 0 !important; }
+            .no-print, #seccionFormulario, header, form, button, i.fa-chevron-down, .nav-tabs { display: none !important; }
+            .max-w-7xl { max-width: 100% !important; width: 100% !important; }
+            main { display: block !important; }
+            section { border: 1px solid #cbd5e1 !important; box-shadow: none !important; page-break-inside: avoid; margin-bottom: 20px; width: 100% !important; }
+        }
+    </style>
+</head>
+<body class="text-slate-800">
+
+    <!-- ================= PANTALLA DE LOGIN ================= -->
+    <div id="pantallaLogin" class="min-h-screen flex items-center justify-center p-4 relative z-10 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden border border-slate-100">
+            <div class="bg-slate-900 p-8 text-center border-b-4 border-emerald-500">
+                <div class="inline-flex bg-emerald-600 text-white p-4 rounded-2xl shadow-lg mb-4">
+                    <i class="fa-solid fa-building-columns text-4xl"></i>
+                </div>
+                <h1 class="text-xl font-black text-white tracking-widest uppercase mb-1">Base de Datos Municipal</h1>
+                <p class="text-emerald-400 text-xs font-bold tracking-wider uppercase">Unidad de Proyectos • Santa María</p>
+            </div>
+            
+            <div class="p-8 space-y-6">
+                <form id="formLogin" onsubmit="ingresarSistema(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">
+                            <i class="fa-solid fa-user text-slate-400 mr-1"></i> Usuario
+                        </label>
+                        <input type="text" id="loginUsuario" required placeholder="Ej. admin" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-3 text-sm font-bold text-slate-800 focus:ring-2 focus:ring-emerald-500 focus:outline-none transition-all">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">
+                            <i class="fa-solid fa-lock text-slate-400 mr-1"></i> Código de Acceso
+                        </label>
+                        <input type="password" id="loginCodigo" required placeholder="••••••••" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-3 text-sm font-bold text-slate-800 focus:ring-2 focus:ring-emerald-500 focus:outline-none transition-all">
+                    </div>
+                    
+                    <div id="mensajeErrorLogin" class="hidden text-[11px] font-bold text-rose-600 bg-rose-50 p-2 rounded-lg text-center border border-rose-200">
+                        <i class="fa-solid fa-triangle-exclamation mr-1"></i> Usuario o código incorrecto.
+                    </div>
+
+                    <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm uppercase tracking-widest p-3.5 rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer mt-2">
+                        Ingresar al Sistema <i class="fa-solid fa-arrow-right-to-bracket"></i>
+                    </button>
+                </form>
+
+                <div class="border-t border-slate-200 pt-4 flex flex-col sm:flex-row gap-2 justify-between">
+                    <button onclick="abrirModal('modalCrearUsuario')" class="text-xs font-bold text-slate-500 hover:text-emerald-600 transition-colors flex items-center gap-1 cursor-pointer">
+                        <i class="fa-solid fa-user-plus"></i> Generar Usuario
+                    </button>
+                    <button onclick="abrirModal('modalModificarUsuario')" class="text-xs font-bold text-slate-500 hover:text-blue-600 transition-colors flex items-center gap-1 cursor-pointer">
+                        <i class="fa-solid fa-user-pen"></i> Modificar Acceso
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: CREAR USUARIO ================= -->
+    <div id="modalCrearUsuario" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden">
+            <div class="bg-slate-50 px-6 py-4 border-b border-slate-200 flex justify-between items-center">
+                <h3 class="font-black text-slate-800 uppercase text-xs tracking-wider flex items-center gap-2">
+                    <i class="fa-solid fa-user-plus text-emerald-600"></i> Nuevo Usuario
+                </h3>
+                <button onclick="cerrarModal('modalCrearUsuario')" class="text-slate-400 hover:text-rose-500 cursor-pointer transition-colors"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form onsubmit="crearUsuario(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 mb-1">Nombre de Usuario:</label>
+                    <input type="text" id="nuevoUsu" required class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 mb-1">Código de Acceso (Contraseña):</label>
+                    <input type="password" id="nuevoCod" required class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+                </div>
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs uppercase p-3 rounded-xl shadow transition-all cursor-pointer">
+                    Registrar Usuario
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: MODIFICAR USUARIO ================= -->
+    <div id="modalModificarUsuario" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden">
+            <div class="bg-slate-50 px-6 py-4 border-b border-slate-200 flex justify-between items-center">
+                <h3 class="font-black text-slate-800 uppercase text-xs tracking-wider flex items-center gap-2">
+                    <i class="fa-solid fa-user-pen text-blue-600"></i> Modificar Credenciales
+                </h3>
+                <button onclick="cerrarModal('modalModificarUsuario')" class="text-slate-400 hover:text-rose-500 cursor-pointer transition-colors"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form onsubmit="modificarUsuario(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 mb-1">Usuario Actual:</label>
+                    <input type="text" id="modUsuActual" required class="w-full bg-slate-50 border border-slate-300 rounded-lg p-2.5 text-sm outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 mb-1">Código Actual:</label>
+                    <input type="password" id="modCodActual" required class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+                <hr class="border-slate-100">
+                <div>
+                    <label class="block text-xs font-bold text-blue-600 mb-1">Nuevo Código de Acceso:</label>
+                    <input type="password" id="modCodNuevo" required class="w-full border border-blue-300 bg-blue-50/30 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs uppercase p-3 rounded-xl shadow transition-all cursor-pointer">
+                    Actualizar Credenciales
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= APLICACIÓN PRINCIPAL (Oculta al inicio) ================= -->
+    <div id="appPrincipal" class="hidden max-w-7xl mx-auto space-y-6 p-4 md:p-6">
+        
+        <!-- ENCABEZADO PRINCIPAL -->
+        <header class="bg-slate-900 text-white p-4 rounded-2xl shadow-xl flex flex-col sm:flex-row justify-between items-center gap-4 border-b-4 border-emerald-500 no-print">
+            <div class="flex items-center gap-3">
+                <div class="bg-emerald-600 text-white p-2.5 rounded-xl font-black tracking-wider text-xl flex items-center gap-2 shadow-md">
+                    <i class="fa-solid fa-building-columns"></i> MUNI-DB
+                </div>
+                <div>
+                    <h1 class="text-sm font-black text-white uppercase tracking-widest">Base de Datos Municipal</h1>
+                    <p class="text-[10px] text-emerald-400 font-bold uppercase tracking-wider">Módulo Financiero Regulado LCE</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-4 flex-wrap w-full sm:w-auto justify-end">
+                <button onclick="cerrarSesion()" class="text-slate-400 hover:text-rose-400 text-xs font-bold uppercase tracking-wider px-3 py-2 transition-all cursor-pointer flex items-center gap-2">
+                    <i class="fa-solid fa-power-off"></i> Salir
+                </button>
+                <button onclick="window.print()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs uppercase tracking-wider px-4 py-2.5 rounded-xl border border-slate-700 flex items-center gap-2 transition-all cursor-pointer shadow-sm">
+                    <i class="fa-solid fa-print text-emerald-400 text-sm"></i> Imprimir
+                </button>
+
+                <div class="w-full sm:w-96 bg-slate-800 p-2 rounded-xl border border-slate-700 ID-panel-control">
+                    <label class="block text-[10px] font-black text-emerald-400 uppercase mb-1 tracking-wider"><i class="fa-solid fa-folder-open mr-1"></i> Seleccionar Código / Obra:</label>
+                    <div class="flex gap-2 items-center">
+                        <div class="relative flex-1">
+                            <select id="selectorProyecto" onchange="cambiarProyecto(this.value)" class="w-full bg-slate-950 text-white border border-slate-600 rounded-lg p-2 pr-10 appearance-none font-bold cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all text-xs">
+                            </select>
+                            <i class="fa-solid fa-circle-chevron-down absolute right-3 top-2.5 text-emerald-400 pointer-events-none text-xs"></i>
+                        </div>
+                        <button onclick="cargarProyectoParaEditar()" title="Editar parámetros" class="bg-amber-500 hover:bg-amber-600 text-slate-950 p-2.5 rounded-lg font-bold text-xs transition-all flex items-center justify-center cursor-pointer shadow-sm">
+                            <i class="fa-solid fa-pen-to-square"></i>
+                        </button>
+                        <button onclick="eliminarProyectoActual()" title="Eliminar obra" class="bg-rose-600 hover:bg-rose-700 text-white p-2.5 rounded-lg font-bold text-xs transition-all flex items-center justify-center cursor-pointer shadow-sm">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- NAVEGACIÓN POR PESTAÑAS -->
+        <div class="nav-tabs flex bg-slate-800/90 backdrop-blur-md p-1.5 rounded-xl text-xs font-bold gap-2 max-w-md shadow-lg no-print">
+            <button id="btnTabControl" onclick="activarPestaña('control')" class="w-full py-3 rounded-lg bg-emerald-600 text-white shadow transition-all uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer">
+                <i class="fa-solid fa-calculator text-sm"></i> Panel LCE
+            </button>
+            <button id="btnTabContratistas" onclick="activarPestaña('contratistas')" class="w-full py-3 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-700/50 transition-all uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer">
+                <i class="fa-solid fa-address-book text-sm"></i> Directorio Contratistas
+            </button>
+        </div>
+
+        <!-- ================= PESTAÑA 1: PANEL DE CONTROL LCE ================= -->
+        <div id="vistaPanelControl" class="space-y-6 content-tab">
+            <section id="seccionFormulario" class="bg-white rounded-2xl shadow-md border-t-4 border-blue-600 overflow-hidden no-print">
+                <div class="bg-slate-50 px-6 py-3 border-b border-slate-100 flex justify-between items-center">
+                    <h2 id="tituloFormulario" class="text-xs font-black tracking-widest text-blue-700 uppercase flex items-center gap-2">
+                        <i class="fa-solid fa-folder-plus text-lg"></i> Registrar Proyecto y Parámetros LCE
+                    </h2>
+                    <span id="notificacionGuardado" class="text-[10px] bg-blue-100 text-blue-800 font-bold px-2 py-0.5 rounded-full transition-all">Formulario Activo</span>
+                </div>
+                <form id="formNuevoProyecto" onsubmit="guardarProyecto(event)" class="p-6 space-y-4 bg-gradient-to-b from-white to-blue-50/20">
+                    <input type="hidden" id="editIndex" value="-1">
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+                        <div class="md:col-span-3">
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Código del Proyecto:</label>
+                            <input type="text" id="nuevoCodigo" required placeholder="Ej. LCE-SM-02-2026" class="w-full bg-white border border-slate-300 rounded-xl p-2.5 text-sm font-black uppercase focus:ring-2 focus:ring-blue-500 focus:outline-none shadow-inner text-blue-800">
+                        </div>
+                        <div class="md:col-span-5">
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Nombre del Proyecto / Obra:</label>
+                            <input type="text" id="nuevoNombre" required placeholder="Ej. Reposición de Parque Central - Santa María" class="w-full bg-white border border-slate-300 rounded-xl p-2.5 text-sm font-medium focus:ring-2 focus:ring-blue-500 focus:outline-none shadow-inner">
+                        </div>
+                        <div class="md:col-span-4 relative">
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Empresa Contratista Adjudicada:</label>
+                            <input type="text" id="nuevoContratista" list="datalistContratistas" required placeholder="Escribe el nombre o selecciona..." class="w-full bg-white border border-slate-300 rounded-xl p-2.5 text-sm font-medium focus:ring-2 focus:ring-blue-500 focus:outline-none shadow-inner">
+                            <datalist id="datalistContratistas"></datalist>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Monto del Contrato Base (Lps):</label>
+                            <input type="number" id="nuevoMonto" step="0.01" required placeholder="0.00" class="w-full bg-white border border-slate-300 rounded-lg p-2 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Fecha de Inicio Oficial:</label>
+                            <input type="date" id="nuevaFechaInicio" required class="w-full bg-white border border-slate-300 rounded-lg p-2 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Plazo de Ejecución (Días Calendario):</label>
+                            <input type="number" id="nuevosDias" required placeholder="Ej. 210" class="w-full bg-white border border-slate-300 rounded-lg p-2 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button type="button" id="btnCancelarEdicion" onclick="cancelarEdicion()" class="hidden bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-xs uppercase tracking-wider px-4 py-3 rounded-xl transition-all cursor-pointer">
+                            Cancelar
+                        </button>
+                        <button type="submit" id="btnGuardar" class="w-full sm:w-60 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs uppercase tracking-wider p-3 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer">
+                            <i class="fa-solid fa-floppy-disk text-sm"></i> <span id="txtBotonGuardar">Guardar Obra</span>
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <main class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- PANEL RESUMEN -->
+                <section class="lg:col-span-5 bg-white rounded-2xl shadow-lg border border-slate-100 overflow-hidden flex flex-col justify-between">
+                    <div class="p-6 space-y-4">
+                        <div class="flex justify-between items-center border-b border-slate-100 pb-2">
+                            <h2 class="text-xs font-black tracking-widest text-slate-500 uppercase flex items-center gap-2">
+                                <i class="fa-solid fa-chart-pie text-slate-400"></i> Resumen Técnico Ejecutivo
+                            </h2>
+                            <span id="txtCodigoEncabezado" class="text-[11px] bg-blue-600 text-white px-2 py-0.5 font-black rounded-md uppercase tracking-wider">---</span>
+                        </div>
+                        
+                        <div class="bg-gradient-to-br from-slate-800 to-slate-900 text-white rounded-2xl p-4 shadow-md">
+                            <span class="text-[10px] font-bold text-emerald-400 uppercase block mb-1 tracking-wider">Monto Contractual Vigente</span>
+                            <div id="montoTotalContrato" class="text-3xl font-black tracking-tight text-white">L 0.00</div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2 text-xs font-semibold text-slate-600">
+                            <div class="bg-slate-100 p-2.5 rounded-xl border">Contratista:<br><span id="txtContratista" class="font-black text-slate-900">---</span></div>
+                            <div class="bg-slate-100 p-2.5 rounded-xl border">Plazo Legal:<br><span id="txtDiasPlazo" class="font-black text-slate-900">0 días</span></div>
+                        </div>
+
+                        <div class="bg-gradient-to-br from-purple-500 to-indigo-600 text-white rounded-xl p-4 shadow-sm relative">
+                            <span class="text-[10px] font-bold text-purple-200 uppercase block mb-1 tracking-wider">Órdenes de Cambio / Addendum (Art. 121 LCE)</span>
+                            <div class="flex items-center gap-2">
+                                <div id="addendumTotal" class="text-xl font-bold flex-1">L 0.00</div>
+                                <button onclick="modificarAddendum()" title="Editar Addendum" class="bg-white/20 hover:bg-white/30 text-white text-xs px-2 py-1 rounded no-print cursor-pointer">
+                                    <i class="fa-solid fa-pen-to-square"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="bg-gradient-to-br from-emerald-500 to-teal-600 text-white rounded-xl p-4 shadow-sm">
+                            <span class="text-[10px] font-bold text-emerald-200 uppercase block mb-1 tracking-wider">Acumulado Neto Liquidado</span>
+                            <div id="montoTotalPagado" class="text-2xl font-black">L 0.00</div>
+                        </div>
+
+                        <div class="bg-gradient-to-br from-amber-500 to-orange-600 text-white rounded-xl p-4 flex justify-between items-center shadow-sm">
+                            <div>
+                                <span class="text-[10px] font-bold text-amber-100 uppercase block tracking-wider">Saldo por Ejecutar/Cobrar</span>
+                                <span class="text-[11px] text-amber-500 bg-white px-2 py-0.5 rounded-full font-bold mt-1 inline-block">Disponibilidad</span>
+                            </div>
+                            <div id="saldoPendiente" class="text-2xl font-black">L 0.00</div>
+                        </div>
+                    </div>
+
+                    <div class="border-t border-slate-100 bg-slate-50 p-4 space-y-2">
+                        <span class="text-[10px] font-black uppercase text-slate-500 tracking-wider block"><i class="fa-solid fa-calendar-check"></i> Cronograma Legal Oficial:</span>
+                        <div class="grid grid-cols-2 gap-2 text-[11px] font-bold">
+                            <div class="bg-white p-2 border rounded-xl shadow-sm text-slate-600">Fecha Acta Inicio:<br><span id="lblFechaInicio" class="text-slate-900 font-black">---</span></div>
+                            <div class="bg-white p-2 border rounded-xl shadow-sm text-slate-600">Fecha Vencimiento:<br><span id="lblFechaFinCalculada" class="text-blue-700 font-black">---</span></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- PANEL ESTIMACIONES -->
+                <section class="lg:col-span-7 bg-white p-6 rounded-2xl shadow-lg border border-slate-100 flex flex-col justify-between">
+                    <div class="space-y-4 w-full">
+                        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-slate-100 pb-2">
+                            <h2 class="text-xs font-black tracking-widest text-slate-500 uppercase flex items-center gap-2">
+                                <i class="fa-solid fa-calendar-days text-slate-400"></i> Control Cronológico e Ingreso
+                            </h2>
+                            <button onclick="generarInformeJustificacion()" class="bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold uppercase px-3 py-1.5 rounded-lg flex items-center gap-1.5 shadow no-print cursor-pointer">
+                                <i class="fa-solid fa-file-pdf"></i> Generar Informe LCE
+                            </button>
+                        </div>
+                        
+                        <div class="flex bg-slate-100 p-1.5 rounded-xl text-xs font-bold gap-1 no-print">
+                            <button id="tab1" onclick="cambiarGrupoEstimaciones(1)" class="w-full py-2.5 rounded-lg bg-slate-900 text-white shadow-sm transition-all uppercase tracking-wider cursor-pointer">Estimaciones 1-5</button>
+                            <button id="tab2" onclick="cambiarGrupoEstimaciones(2)" class="w-full py-2.5 rounded-lg text-slate-500 hover:text-slate-800 transition-all uppercase tracking-wider cursor-pointer">Estimaciones 6-10</button>
+                        </div>
+
+                        <div id="contenedorEstimaciones" class="space-y-3 max-h-[520px] overflow-y-auto pr-1"></div>
+                    </div>
+                </section>
+            </main>
+        </div>
+
+        <!-- ================= PESTAÑA 2: AGENDA / DIRECTORIO DE CONTRATISTAS ================= -->
+        <div id="vistaContratistas" class="space-y-6 content-tab hidden">
+            <!-- Formulario Contratista -->
+            <section class="bg-white rounded-2xl shadow-md border-t-4 border-emerald-600 overflow-hidden no-print">
+                <div class="bg-slate-50 px-6 py-3 border-b border-slate-100">
+                    <h2 class="text-xs font-black tracking-widest text-emerald-700 uppercase flex items-center gap-2">
+                        <i class="fa-solid fa-user-plus text-lg"></i> Registrar Nuevo Contratista / Proveedor
+                    </h2>
+                </div>
+                <form id="formContratista" onsubmit="guardarContratista(event)" class="p-6 space-y-4 bg-gradient-to-b from-white to-emerald-50/20">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Razón Social:</label>
+                            <input type="text" id="cNombre" required placeholder="Ej. Constructora del Valle" class="w-full bg-white border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">RTN:</label>
+                            <input type="text" id="cRtn" placeholder="Ej. 0801-1990-123456" class="w-full bg-white border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Representante:</label>
+                            <input type="text" id="cRepresentante" placeholder="Ej. Gerente de Operaciones" class="w-full bg-white border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Teléfono:</label>
+                            <input type="tel" id="cTelefono" required class="w-full bg-white border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Correo:</label>
+                            <input type="email" id="cCorreo" required class="w-full bg-white border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+                        </div>
+                    </div>
+                    <div class="flex justify-end pt-2">
+                        <button type="submit" class="w-full sm:w-60 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs uppercase p-3 rounded-xl shadow-md transition-all cursor-pointer">
+                            Guardar en Agenda
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- Tabla de Agenda -->
+            <section class="bg-white p-6 rounded-2xl shadow-lg border border-slate-100 space-y-4">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-slate-100 pb-3">
+                    <h2 class="text-xs font-black tracking-widest text-slate-500 uppercase flex items-center gap-2">
+                        <i class="fa-solid fa-list-ol text-slate-400"></i> Contratistas Registrados
+                    </h2>
+                    <div class="relative w-full sm:w-72 no-print">
+                        <input type="text" id="buscadorContratista" oninput="filtrarContratistas(this.value)" placeholder="Buscar..." class="w-full bg-slate-50 text-xs border border-slate-300 rounded-xl pl-8 pr-3 py-2 outline-none focus:ring-2 focus:ring-emerald-500">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto rounded-xl border border-slate-200 shadow-sm">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-900 text-white text-[10px] uppercase font-bold tracking-wider">
+                                <th class="p-3">Razón Social</th>
+                                <th class="p-3">RTN</th>
+                                <th class="p-3">Referencia</th>
+                                <th class="p-3">Teléfono</th>
+                                <th class="p-3">Correo</th>
+                                <th class="p-3 text-center no-print">Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tablaContratistasBody" class="text-xs divide-y divide-slate-200"></tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+    </div>
+
+    <script>
+        // ==========================================
+        // SISTEMA DE USUARIOS Y AUTENTICACIÓN
+        // ==========================================
+        let BD_USUARIOS = [];
+        const USUARIO_DEFECTO = { usuario: "luis.amador", codigo: "7415" };
+
+        function inicializarUsuarios() {
+            const usersGuardados = localStorage.getItem('MUNI_USUARIOS');
+            if (usersGuardados) {
+                try { BD_USUARIOS = JSON.parse(usersGuardados); } catch(e) {}
+            }
+            if (BD_USUARIOS.length === 0) {
+                BD_USUARIOS.push(USUARIO_DEFECTO);
+                localStorage.setItem('MUNI_USUARIOS', JSON.stringify(BD_USUARIOS));
+            }
+        }
+
+        function ingresarSistema(e) {
+            e.preventDefault();
+            const usu = document.getElementById('loginUsuario').value.trim();
+            const cod = document.getElementById('loginCodigo').value.trim();
+            
+            const usuarioValido = BD_USUARIOS.find(u => u.usuario === usu && u.codigo === cod);
+
+            if (usuarioValido) {
+                document.getElementById('pantallaLogin').classList.add('hidden');
+                document.getElementById('appPrincipal').classList.remove('hidden');
+                inicializarAplicacion(); // Carga la app una vez logueado
+            } else {
+                document.getElementById('mensajeErrorLogin').classList.remove('hidden');
+            }
+        }
+
+        function cerrarSesion() {
+            document.getElementById('appPrincipal').classList.add('hidden');
+            document.getElementById('pantallaLogin').classList.remove('hidden');
+            document.getElementById('formLogin').reset();
+            document.getElementById('mensajeErrorLogin').classList.add('hidden');
+        }
+
+        function abrirModal(id) { document.getElementById(id).classList.remove('hidden'); }
+        function cerrarModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+        function crearUsuario(e) {
+            e.preventDefault();
+            const usu = document.getElementById('nuevoUsu').value.trim();
+            const cod = document.getElementById('nuevoCod').value.trim();
+            
+            if(BD_USUARIOS.some(u => u.usuario === usu)) {
+                alert("Ese nombre de usuario ya existe en la base de datos.");
+                return;
+            }
+            
+            BD_USUARIOS.push({ usuario: usu, codigo: cod });
+            localStorage.setItem('MUNI_USUARIOS', JSON.stringify(BD_USUARIOS));
+            alert("Usuario creado exitosamente.");
+            cerrarModal('modalCrearUsuario');
+            e.target.reset();
+        }
+
+        function modificarUsuario(e) {
+            e.preventDefault();
+            const usuAct = document.getElementById('modUsuActual').value.trim();
+            const codAct = document.getElementById('modCodActual').value.trim();
+            const codNue = document.getElementById('modCodNuevo').value.trim();
+
+            const index = BD_USUARIOS.findIndex(u => u.usuario === usuAct && u.codigo === codAct);
+
+            if (index !== -1) {
+                BD_USUARIOS[index].codigo = codNue;
+                localStorage.setItem('MUNI_USUARIOS', JSON.stringify(BD_USUARIOS));
+                alert("Credenciales actualizadas correctamente.");
+                cerrarModal('modalModificarUsuario');
+                e.target.reset();
+            } else {
+                alert("Las credenciales actuales no coinciden con ningún registro.");
+            }
+        }
+
+        // ==========================================
+        // LÓGICA ORIGINAL DE LA APLICACIÓN
+        // ==========================================
+        const FECHA_CORTE_HOY = new Date("2026-06-30T00:00:00");
+
+        const PROYECTOS_DEFECTO = [{
+            "CODIGO": "LCE-SM-PARQUE-2026",
+            "NOMBRE DEL PROYECTO": "Reposición de Parque Central - Santa María",
+            "CONTRATISTA": "Ingeniería y Construcciones de Honduras",
+            "MONTO DEL CONTRATO": "2450000.00",
+            "ORDEN DE CAMBIO O ADEMDUM": "150000.00",
+            "FECHA_INICIO_OBRA": "2026-02-15",
+            "DIAS_PLAZO": "210",
+            "PCT_ANTICIPO": "15", "TOPE_AMORTIZACION": "80", "PCT_CALIDAD": "5",
+            "PAGO ESTIMACION #1": "350000.00", "FECHA_INI_1": "2026-02-15", "FECHA_FIN_1": "2026-03-05", "OBS_1": "Fase inicial de demolición y cimentación estructural.",
+            "PAGO ESTIMACION #2": "400000.00", "FECHA_INI_2": "2026-03-06", "FECHA_FIN_2": "2026-03-28", "OBS_2": "Acarreo de agregados y nivelación de terrenos.",
+            "PAGO ESTIMACION #3": "450000.00", "FECHA_INI_3": "2026-03-29", "FECHA_FIN_3": "2026-04-20", "OBS_3": "Levantamiento de muros perimetrales de contención.",
+            "PAGO ESTIMACION #4": "300000.00", "FECHA_INI_4": "2026-04-21", "FECHA_FIN_4": "2026-05-15", "OBS_4": "Instalación de redes eléctricas subterráneas.",
+            "PAGO ESTIMACION #5": "300000.00", "FECHA_INI_5": "2026-05-16", "FECHA_FIN_5": "2026-06-12", "OBS_5": "Colocación de acabados tipo enchapado y pavimentos.",
+            "PAGO ESTIMACION #6": "0.00", "FECHA_INI_6": "2026-06-13", "FECHA_FIN_6": "2026-06-28", "OBS_6": "En revisión de bitácora y ensayos de compresión de concreto."
+        }];
+
+        const CONTRATISTAS_DEFECTO = [
+            { nombre: "Ingeniería y Construcciones de Honduras", rtn: "0801-1995-554321", representante: "Ing. Luis Fernando Amador", telefono: "+504 2235-4411", correo: "contacto@ingcohn.net" },
+            { nombre: "Constructora del Norte S. de R.L.", rtn: "0501-2002-887412", representante: "Arq. María Elena Fuentes", telefono: "+504 9455-1212", correo: "licitaciones@constructoranorte.hn" }
+        ];
+
+        let BD_PROYECTOS = [];
+        let BD_CONTRATISTAS = [];
+        let indexProyectoActual = 0;
+        let grupoEstimacionesActual = 1;
+
+        const formatLPS = (valor) => {
+            const num = parseFloat(valor) || 0;
+            return 'L ' + num.toLocaleString('es-HN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        };
+
+        function sumarDiasAFecha(fechaStr, dias) {
+            if(!fechaStr || !dias) return "---";
+            const fecha = new Date(fechaStr + "T00:00:00");
+            fecha.setDate(fecha.getDate() + parseInt(dias));
+            return fecha.toLocaleDateString('es-HN', { year: 'numeric', month: 'long', day: 'numeric' });
+        }
+
+        function inicializarAplicacion() {
+            const datosLocales = localStorage.getItem('ADMINISYS_DATA');
+            if (datosLocales) { try { BD_PROYECTOS = JSON.parse(datosLocales); } catch(e) {} }
+            if (!BD_PROYECTOS || BD_PROYECTOS.length === 0) BD_PROYECTOS = [...PROYECTOS_DEFECTO];
+            
+            const contratistasLocales = localStorage.getItem('ADMINISYS_CONTRATISTAS');
+            if (contratistasLocales) { try { BD_CONTRATISTAS = JSON.parse(contratistasLocales); } catch(e) {} }
+            if (!BD_CONTRATISTAS || BD_CONTRATISTAS.length === 0) BD_CONTRATISTAS = [...CONTRATISTAS_DEFECTO];
+
+            localStorage.setItem('ADMINISYS_DATA', JSON.stringify(BD_PROYECTOS));
+            localStorage.setItem('ADMINISYS_CONTRATISTAS', JSON.stringify(BD_CONTRATISTAS));
+
+            llenarSelector();
+            renderizarContratistas(BD_CONTRATISTAS);
+            actualizarDatalistAutocompletado();
+        }
+
+        function activarPestaña(tab) {
+            const vistaPanel = document.getElementById('vistaPanelControl');
+            const vistaContra = document.getElementById('vistaContratistas');
+            const btnControl = document.getElementById('btnTabControl');
+            const btnContra = document.getElementById('btnTabContratistas');
+            const selectoresPanel = document.querySelectorAll('.ID-panel-control');
+
+            if(tab === 'control') {
+                vistaPanel.classList.remove('hidden');
+                vistaContra.classList.add('hidden');
+                selectoresPanel.forEach(el => el.classList.remove('hidden'));
+                btnControl.className = "w-full py-3 rounded-lg bg-emerald-600 text-white shadow transition-all uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer";
+                btnContra.className = "w-full py-3 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-700/50 transition-all uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer";
+            } else {
+                vistaPanel.classList.add('hidden');
+                vistaContra.classList.remove('hidden');
+                selectoresPanel.forEach(el => el.classList.add('hidden'));
+                btnControl.className = "w-full py-3 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-700/50 transition-all uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer";
+                btnContra.className = "w-full py-3 rounded-lg bg-emerald-600 text-white shadow transition-all uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer";
+                renderizarContratistas(BD_CONTRATISTAS);
+            }
+        }
+
+        function actualizarDatalistAutocompletado() {
+            const datalist = document.getElementById('datalistContratistas');
+            if(!datalist) return;
+            datalist.innerHTML = "";
+            BD_CONTRATISTAS.forEach(c => {
+                const option = document.createElement('option');
+                option.value = c.nombre;
+                datalist.appendChild(option);
+            });
+        }
+
+        function llenarSelector() {
+            const selector = document.getElementById('selectorProyecto');
+            if(!selector) return;
+            selector.innerHTML = "";
+            
+            if(BD_PROYECTOS.length === 0) {
+                selector.innerHTML = "<option value=''>Sin proyectos registrados</option>";
+                renderizerEstimaciones();
+                return;
+            }
+
+            BD_PROYECTOS.forEach((proyecto, index) => {
+                const option = document.createElement('option');
+                option.value = index;
+                option.textContent = `[${proyecto["CODIGO"] || 'SIN COD'}] ${proyecto["NOMBRE DEL PROYECTO"]}`;
+                selector.appendChild(option);
+            });
+            selector.value = indexProyectoActual;
+            cambiarProyecto(indexProyectoActual);
+        }
+
+        function cambiarProyecto(index) {
+            if(BD_PROYECTOS.length === 0) {
+                renderizerEstimaciones();
+                return;
+            }
+            indexProyectoActual = parseInt(index);
+            const proy = BD_PROYECTOS[indexProyectoActual];
+
+            const montoContrato = parseFloat(proy["MONTO DEL CONTRATO"]) || 0;
+            const ordenCambio = parseFloat(proy["ORDEN DE CAMBIO O ADEMDUM"]) || 0;
+            const montoTotal = montoContrato + ordenCambio;
+
+            let acumuladoBrutoEstimado = 0;
+            const factorAmortizacion = 0.1875;
+
+            for(let i=1; i<=10; i++) acumuladoBrutoEstimado += parseFloat(proy[`PAGO ESTIMACION #${i}`]) || 0;
+            
+            const deduccionAnticipoAcumulada = acumuladoBrutoEstimado * factorAmortizacion;
+            const deduccionCalidadAcumulada = acumuladoBrutoEstimado * 0.05;
+            const acumuladoNetoLiquidado = acumuladoBrutoEstimado - deduccionAnticipoAcumulada - deduccionCalidadAcumulada;
+
+            document.getElementById('txtCodigoEncabezado').textContent = proy["CODIGO"] || "---";
+            document.getElementById('montoTotalContrato').textContent = formatLPS(montoTotal);
+            document.getElementById('addendumTotal').textContent = formatLPS(ordenCambio);
+            document.getElementById('montoTotalPagado').textContent = formatLPS(acumuladoNetoLiquidado);
+            document.getElementById('saldoPendiente').textContent = formatLPS(montoTotal - acumuladoBrutoEstimado);
+            document.getElementById('txtContratista').textContent = proy["CONTRATISTA"] || "---";
+            document.getElementById('txtDiasPlazo').textContent = (proy["DIAS_PLAZO"] || "0") + " días";
+            document.getElementById('lblFechaInicio').textContent = proy["FECHA_INICIO_OBRA"] || "---";
+            document.getElementById('lblFechaFinCalculada').textContent = sumarDiasAFecha(proy["FECHA_INICIO_OBRA"], proy["DIAS_PLAZO"]);
+
+            renderizerEstimaciones();
+        }
+
+        function renderizerEstimaciones() {
+            const contenedor = document.getElementById('contenedorEstimaciones');
+            if(!contenedor) return;
+            contenedor.innerHTML = "";
+
+            const proy = BD_PROYECTOS[indexProyectoActual] || { "PCT_ANTICIPO": "15", "TOPE_AMORTIZACION": "80", "PCT_CALIDAD": "5" };
+            const inicio = grupoEstimacionesActual === 1 ? 1 : 6;
+            const fin = grupoEstimacionesActual === 1 ? 5 : 10;
+            const factorAmortizacion = 0.1875;
+
+            for(let i = inicio; i <= fin; i++) {
+                const valorEst = parseFloat(proy[`PAGO ESTIMACION #${i}`]) || 0;
+                const fInicio = proy[`FECHA_INI_${i}`] || "";
+                const fFin = proy[`FECHA_FIN_${i}`] || "";
+                const obs = proy[`OBS_${i}`] || "";
+
+                let badgeTiempo = `<span class="px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-slate-100 text-slate-500">Sin Fecha</span>`;
+                if(fFin) {
+                    if(new Date(fFin + "T00:00:00") < FECHA_CORTE_HOY) {
+                        badgeTiempo = `<span class="px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-rose-100 text-rose-700 border border-rose-300"><i class="fa-solid fa-triangle-exclamation"></i> Tiempo Transcurrido</span>`;
+                    } else {
+                        badgeTiempo = `<span class="px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-emerald-100 text-emerald-700 border border-emerald-300"><i class="fa-solid fa-circle-check"></i> En Plazo</span>`;
+                    }
+                }
+
+                const deduccionAnticipo = valorEst * factorAmortizacion;
+                const deduccionCalidad = valorEst * 0.05;
+                const netoLiquido = valorEst - deduccionAnticipo - deduccionCalidad;
+
+                contenedor.insertAdjacentHTML('beforeend', `
+                    <div class="border rounded-xl bg-slate-50/50 border-slate-200 shadow-sm p-4 space-y-3">
+                        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-slate-200 pb-2">
+                            <span class="font-black text-xs text-slate-800 uppercase flex items-center gap-1">
+                                <i class="fa-solid fa-file-invoice-dollar text-slate-400"></i> Estimación / Pago #${i}
+                            </span>
+                            <div class="flex items-center gap-2 flex-wrap w-full sm:w-auto justify-end">
+                                ${badgeTiempo}
+                                <div class="flex items-center bg-white border border-slate-300 rounded-lg px-2 no-print shadow-sm">
+                                    <span class="text-[10px] font-bold text-slate-400 mr-1">Bruto Lps</span>
+                                    <input type="number" step="0.01" value="${valorEst || ''}" placeholder="0.00" 
+                                        onchange="actualizarCampoEstimacion(${i}, 'PAGO ESTIMACION #${i}', this.value)" 
+                                        class="w-24 bg-transparent p-1 text-right text-xs font-black text-slate-900 focus:outline-none">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-white p-2.5 rounded-xl border border-slate-200 no-print">
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-0.5">Fecha Inicial:</label>
+                                <input type="date" value="${fInicio}" onchange="actualizarCampoEstimacion(${i}, 'FECHA_INI_${i}', this.value)" class="w-full bg-slate-50 p-1 text-xs font-medium rounded border border-slate-300 outline-none focus:ring-1 focus:ring-blue-500">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-0.5">Fecha Final:</label>
+                                <input type="date" value="${fFin}" onchange="actualizarCampoEstimacion(${i}, 'FECHA_FIN_${i}', this.value)" class="w-full bg-slate-50 p-1 text-xs font-medium rounded border border-slate-300 outline-none focus:ring-1 focus:ring-blue-500">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-0.5">Observación / Justificación:</label>
+                            <input type="text" value="${obs}" onchange="actualizarCampoEstimacion(${i}, 'OBS_${i}', this.value)" class="w-full bg-white p-2 text-xs font-medium rounded-lg border border-slate-300 outline-none shadow-sm text-slate-700">
+                        </div>
+
+                        <div class="bg-slate-900 text-slate-300 p-2.5 rounded-xl text-[11px] grid grid-cols-2 gap-1 font-medium shadow-inner">
+                            <div>Deducción: Amortización Anticipo (18.75%):</div><div class="text-right text-amber-400 font-bold">-${formatLPS(deduccionAnticipo)}</div>
+                            <div>Deducción: Retención Calidad (5%):</div><div class="text-right text-blue-400 font-bold">-${formatLPS(deduccionCalidad)}</div>
+                            <div class="font-bold text-white border-t border-slate-700 pt-1 uppercase tracking-wider">Monto Líquido Neto a Pagar:</div>
+                            <div class="text-right text-emerald-400 font-black border-t border-slate-700 pt-1 text-xs">${formatLPS(netoLiquido)}</div>
+                        </div>
+                    </div>
+                `);
+            }
+        }
+
+        function actualizarCampoEstimacion(num, campo, valor) {
+            if(BD_PROYECTOS.length === 0) return;
+            BD_PROYECTOS[indexProyectoActual][campo] = valor;
+            actualizarBaseDeDatosCompleta();
+            cambiarProyecto(indexProyectoActual);
+        }
+
+        function guardarProyecto(event) {
+            event.preventDefault();
+            const index = parseInt(document.getElementById('editIndex').value);
+            const proyData = {
+                "CODIGO": document.getElementById('nuevoCodigo').value.toUpperCase(),
+                "NOMBRE DEL PROYECTO": document.getElementById('nuevoNombre').value,
+                "CONTRATISTA": document.getElementById('nuevoContratista').value,
+                "MONTO DEL CONTRATO": document.getElementById('nuevoMonto').value,
+                "FECHA_INICIO_OBRA": document.getElementById('nuevaFechaInicio').value,
+                "DIAS_PLAZO": document.getElementById('nuevosDias').value
+            };
+
+            if (index === -1) {
+                const nuevoProy = { ...proyData, "ORDEN DE CAMBIO O ADEMDUM": "0.00", "PCT_ANTICIPO": "15", "TOPE_AMORTIZACION": "80", "PCT_CALIDAD": "5" };
+                for(let i=1; i<=10; i++) { nuevoProy[`PAGO ESTIMACION #${i}`]="0"; nuevoProy[`FECHA_INI_${i}`]=""; nuevoProy[`FECHA_FIN_${i}`]=""; nuevoProy[`OBS_${i}`]=""; }
+                BD_PROYECTOS.unshift(nuevoProy);
+                indexProyectoActual = 0;
+            } else {
+                Object.assign(BD_PROYECTOS[index], proyData);
+                indexProyectoActual = index;
+                cancelarEdicion();
+            }
+            actualizarBaseDeDatosCompleta();
+            llenarSelector();
+            document.getElementById('formNuevoProyecto').reset();
+        }
+
+        function cargarProyectoParaEditar() {
+            if(BD_PROYECTOS.length === 0) return;
+            const proy = BD_PROYECTOS[indexProyectoActual];
+            document.getElementById('editIndex').value = indexProyectoActual;
+            document.getElementById('nuevoCodigo').value = proy["CODIGO"] || "";
+            document.getElementById('nuevoNombre').value = proy["NOMBRE DEL PROYECTO"];
+            document.getElementById('nuevoContratista').value = proy["CONTRATISTA"] || "";
+            document.getElementById('nuevoMonto').value = proy["MONTO DEL CONTRATO"];
+            document.getElementById('nuevaFechaInicio').value = proy["FECHA_INICIO_OBRA"] || "";
+            document.getElementById('nuevosDias').value = proy["DIAS_PLAZO"] || "";
+            
+            document.getElementById('seccionFormulario').classList.add('ring-4', 'ring-amber-400');
+            document.getElementById('txtBotonGuardar').textContent = "Actualizar Parámetros";
+            document.getElementById('btnCancelarEdicion').classList.remove('hidden');
+        }
+
+        function cancelarEdicion() {
+            document.getElementById('editIndex').value = "-1";
+            document.getElementById('formNuevoProyecto').reset();
+            document.getElementById('seccionFormulario').classList.remove('ring-4', 'ring-amber-400');
+            document.getElementById('txtBotonGuardar').textContent = "Guardar Obra";
+            document.getElementById('btnCancelarEdicion').classList.add('hidden');
+        }
+
+        function eliminarProyectoActual() {
+            if(confirm("¿Seguro que deseas eliminar permanentemente este proyecto?")) {
+                BD_PROYECTOS.splice(indexProyectoActual, 1);
+                indexProyectoActual = 0;
+                actualizarBaseDeDatosCompleta();
+                llenarSelector();
+            }
+        }
+
+        function modificarAddendum() {
+            if(BD_PROYECTOS.length === 0) return;
+            const nuevoValor = prompt("Monto Addendum u Orden de Cambio (Lps):", BD_PROYECTOS[indexProyectoActual]["ORDEN DE CAMBIO O ADEMDUM"]);
+            if(nuevoValor !== null) {
+                BD_PROYECTOS[indexProyectoActual]["ORDEN DE CAMBIO O ADEMDUM"] = (parseFloat(nuevoValor) || 0).toFixed(2);
+                actualizarBaseDeDatosCompleta();
+                cambiarProyecto(indexProyectoActual);
+            }
+        }
+
+        function cambiarGrupoEstimaciones(grupo) {
+            grupoEstimacionesActual = grupo;
+            document.getElementById('tab1').className = grupo === 1 ? "w-full py-2.5 rounded-lg bg-slate-900 text-white shadow-sm transition-all" : "w-full py-2.5 rounded-lg text-slate-500";
+            document.getElementById('tab2').className = grupo === 2 ? "w-full py-2.5 rounded-lg bg-slate-900 text-white shadow-sm transition-all" : "w-full py-2.5 rounded-lg text-slate-500";
+            renderizerEstimaciones();
+        }
+
+        function actualizarBaseDeDatosCompleta() { localStorage.setItem('ADMINISYS_DATA', JSON.stringify(BD_PROYECTOS)); }
+
+        function guardarContratista(e) {
+            e.preventDefault();
+            const nuevoContra = {
+                nombre: document.getElementById('cNombre').value,
+                rtn: document.getElementById('cRtn').value,
+                representante: document.getElementById('cRepresentante').value,
+                telefono: document.getElementById('cTelefono').value,
+                correo: document.getElementById('cCorreo').value
+            };
+            BD_CONTRATISTAS.unshift(nuevoContra);
+            localStorage.setItem('ADMINISYS_CONTRATISTAS', JSON.stringify(BD_CONTRATISTAS));
+            renderizarContratistas(BD_CONTRATISTAS);
+            actualizarDatalistAutocompletado();
+            document.getElementById('formContratista').reset();
+        }
+
+        function renderizarContratistas(lista) {
+            const tbody = document.getElementById('tablaContratistasBody');
+            if(!tbody) return;
+            tbody.innerHTML = "";
+            if(lista.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-slate-400 italic">No hay registros en la agenda.</td></tr>`;
+                return;
+            }
+            lista.forEach((c, index) => {
+                tbody.insertAdjacentHTML('beforeend', `
+                    <tr class="hover:bg-slate-50 transition-colors">
+                        <td class="p-3 font-bold text-slate-900">${c.nombre}</td>
+                        <td class="p-3 font-mono text-[11px] text-slate-500">${c.rtn || '---'}</td>
+                        <td class="p-3 text-slate-700">${c.representante || '---'}</td>
+                        <td class="p-3 font-semibold text-slate-800"><i class="fa-solid fa-phone text-[10px] text-emerald-500 mr-1"></i>${c.telefono}</td>
+                        <td class="p-3 text-blue-600 font-medium"><i class="fa-solid fa-envelope text-[10px] text-slate-400 mr-1"></i><a href="mailto:${c.correo}">${c.correo}</a></td>
+                        <td class="p-3 text-center no-print">
+                            <button onclick="eliminarContratista(${index})" class="text-rose-600 hover:text-rose-800 p-1 rounded transition-all cursor-pointer" title="Eliminar"><i class="fa-solid fa-trash-can"></i></button>
+                        </td>
+                    </tr>
+                `);
+            });
+        }
+
+        function filtrarContratistas(busqueda) {
+            const query = busqueda.toLowerCase().trim();
+            renderizarContratistas(BD_CONTRATISTAS.filter(c => c.nombre.toLowerCase().includes(query) || (c.rtn && c.rtn.toLowerCase().includes(query)) || (c.representante && c.representante.toLowerCase().includes(query))));
+        }
+
+        function eliminarContratista(idx) {
+            if(confirm("¿Deseas remover a este contratista de la agenda?")) {
+                BD_CONTRATISTAS.splice(idx, 1);
+                localStorage.setItem('ADMINISYS_CONTRATISTAS', JSON.stringify(BD_CONTRATISTAS));
+                renderizarContratistas(BD_CONTRATISTAS);
+                actualizarDatalistAutocompletado();
+            }
+        }
+
+        function generarInformeJustificacion() {
+            if(BD_PROYECTOS.length === 0) return;
+            const proy = BD_PROYECTOS[indexProyectoActual];
+            let filasTabla = "";
+            let totalBruto = 0, totalAnticipo = 0, totalCalidad = 0, totalNeto = 0;
+
+            for(let i=1; i<=10; i++) {
+                const bruto = parseFloat(proy[`PAGO ESTIMACION #${i}`]) || 0;
+                const fin = proy[`FECHA_FIN_${i}`] || ""; const ini = proy[`FECHA_INI_${i}`] || "";
+                const obs = proy[`OBS_${i}`] || "Desarrollo técnico de obra conforme a especificaciones.";
+
+                if(ini || fin || bruto > 0) {
+                    let textEstado = "Vigente";
+                    if(fin && new Date(fin + "T00:00:00") < FECHA_CORTE_HOY) textEstado = "Transcurrido";
+                    
+                    const retAnticipo = bruto * 0.1875;
+                    const retCalidad = bruto * 0.05;
+                    const neto = bruto - retAnticipo - retCalidad;
+
+                    totalBruto += bruto; totalAnticipo += retAnticipo; totalCalidad += retCalidad; totalNeto += neto;
+
+                    filasTabla += `
+                        <tr>
+                            <td style="border:1px solid #cbd5e1; padding:6px; text-align:center; font-size:11px;">#${i}</td>
+                            <td style="border:1px solid #cbd5e1; padding:6px; text-align:center; font-size:11px;">${ini || '---'}</td>
+                            <td style="border:1px solid #cbd5e1; padding:6px; text-align:center; font-size:11px;">${fin || '---'}</td>
+                            <td style="border:1px solid #cbd5e1; padding:6px; text-align:right; font-size:11px; font-weight:bold;">${formatLPS(bruto)}</td>
+                            <td style="border:1px solid #cbd5e1; padding:6px; text-align:right; font-size:11px; color:#b45309;">-${formatLPS(retAnticipo)}</td>
+                            <td style="border:1px solid #cbd5e1; padding:6px; text-align:right; font-size:11px; color:#1d4ed8;">-${formatLPS(retCalidad)}</td>
+                            <td style="border:1px solid #cbd5e1; padding:6px; text-align:right; font-size:11px; font-weight:bold; color:#156534;">${formatLPS(neto)}</td>
+                            <td style="border:1px solid #cbd5e1; padding:6px; text-align:center; font-size:11px; font-weight:bold; color:${textEstado==='Vigente'?'#166534':'#991b1b'};">${textEstado}</td>
+                            <td style="border:1px solid #cbd5e1; padding:6px; text-align:left; font-size:11px;">${obs}</td>
+                        </tr>
+                    `;
+                }
+            }
+
+            const win = window.open("", "_blank");
+            win.document.write(`
+                <html>
+                <head>
+                    <title>Informe Técnico de Ingeniería - LCE Honduras</title>
+                    <style>
+                        body { font-family: Arial, sans-serif; padding: 35px; color: #1e293b; line-height: 1.6; }
+                        .header { border-bottom: 3px solid #0f172a; padding-bottom: 10px; margin-bottom: 20px; }
+                        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+                        th { background: #1e293b; color: white; padding: 8px; font-size: 10px; text-transform: uppercase; border: 1px solid #475569; }
+                        td { border: 1px solid #cbd5e1; padding: 6px; }
+                        .footer { margin-top: 60px; display: flex; justify-content: space-between; }
+                        .firma { width: 45%; text-align: center; border-top: 1px solid #000; padding-top: 5px; font-size: 11px; }
+                    </style>
+                </head>
+                <body>
+                    <div class="header">
+                        <h1 style="font-size:15px; text-transform:uppercase; margin:0;">República de Honduras — Departamento de La Paz</h1>
+                        <div style="font-size:12px; font-weight:bold; color:#2563eb;">Alcaldía Municipal de Santa María — Unidad de Proyectos / Supervisión</div>
+                    </div>
+                    <h2 style="text-align:center; font-size:14px; text-decoration:underline; text-transform:uppercase; color:#0f172a;">Informe Técnico de Ingeniería Experta y Liquidación de Valores</h2>
+                    <p style="font-size:11px; line-height:1.7;">
+                        <strong>Código Presupuestario:</strong> ${proy["CODIGO"] || '---'}<br>
+                        <strong>Proyecto / Obra Civil:</strong> ${proy["NOMBRE DEL PROYECTO"]}<br>
+                        <strong>Empresa Contratista:</strong> ${proy["CONTRATISTA"] || '---'}<br>
+                        <strong>Monto Contractual Base:</strong> ${formatLPS(proy["MONTO DEL CONTRATO"])} (Órdenes de cambio: ${formatLPS(proy["ORDEN DE CAMBIO O ADEMDUM"])})<br>
+                        <strong>Plazo y Cronograma Legal:</strong> ${proy["DIAS_PLAZO"] || '0'} Días Calendario (Inicio Oficial: ${proy["FECHA_INICIO_OBRA"] || '---'} | Vencimiento: ${sumarDiasAFecha(proy["FECHA_INICIO_OBRA"], proy["DIAS_PLAZO"])})
+                    </p>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>No. Pago</th><th>Fecha Inicio</th><th>Fecha Final</th><th>Monto Bruto Exec.</th>
+                                <th>Amort. Anticipo</th><th>Ret. Calidad (5%)</th><th>Neto Líquido</th>
+                                <th>Estado Tiempo</th><th>Solución e Ingeniería de Bitácora</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${filasTabla || '<tr><td colspan="9" style="text-align:center; padding:10px; font-size:11px;">No se registran periodos ejecutados en las estimaciones.</td></tr>'}
+                            <tr style="background-color:#f8fafc; font-weight:bold;">
+                                <td colspan="3" style="text-align:right;">TOTALES LIQUIDADOS ACUMULADOS:</td>
+                                <td style="text-align:right; color:#0f172a;">${formatLPS(totalBruto)}</td>
+                                <td style="text-align:right; color:#b45309;">-${formatLPS(totalAnticipo)}</td>
+                                <td style="text-align:right; color:#1d4ed8;">-${formatLPS(totalCalidad)}</td>
+                                <td style="text-align:right; color:#156534;">${formatLPS(totalNeto)}</td>
+                                <td colspan="2" style="background-color:#fff;"></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div class="footer">
+                        <div class="firma" style="margin-top:50px;"><strong>Ingeniero Supervisor Municipal</strong><br>Jefe de la Unidad de Proyectos</div>
+                        <div class="firma" style="margin-top:50px;"><strong>Unidad de Auditoría y Control</strong><br>Alcaldía Municipal de Santa María</div>
+                    </div>
+                </body>
+                </html>
+            `);
+            win.document.close();
+        }
+
+        // Inicialización al cargar la página (Inicia módulo de usuarios primero)
+        window.onload = function() {
+            inicializarUsuarios();
+        };
+    </script>
+</body>
+</html>
